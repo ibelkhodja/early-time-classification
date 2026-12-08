@@ -1,28 +1,24 @@
-# Early SLSN classification v1.4
+# Early-Time SLSN Classification
 
-Run from the directory holding the catalog, light curves and host CSV:
+This pipeline compares an MLP and a GRU for identifying superluminous supernovae (SLSNe) from early Zwicky Transient Facility light curves. The MLP uses summary features, while the GRU reads observations in time order. Both can use host and redshift metadata. The pipeline evaluates both models at several time horizons and saves predictions, metrics, and F1 plots.
 
-    python -u rnn_vs_mlp_v1_4_project/rnn_vs_mlp.py --quick
+## How to run
 
-Remove `--quick` for the full run. `--preprocess_only` writes the cohort, coverage and horizon reports without training.
-Results go to `rnn_vs_mlp_v1.4/`. Redshift is always part of the classifier (there is no no-redshift run); `--drop_specz` removes spectroscopic redshift only.
-The only fill method is `linear`; `none` and `slope` were removed.
+From the repository folder, install the Python dependencies.
 
-## What happens at each time horizon (1, 2, 3, 5, 7, 10, 14, 21, 30 days)
-1. Keep only points with `t <= horizon` (nothing from the future).
-2. Keep only objects with at least `--min_det_horizon` (default 2) real detections by that day. They are cut from train, validation and test at that horizon.
-3. Group points into 12-hour visits; combine points inside a visit per band in flux space, weighted by error.
-4. Fill a missing band only by `linear` interpolation between two real points of that band within `--interp_max_gap` days (default 3); if that is not possible it stays empty.
-5. Summary features (peak, rise/decline slope, colour, ...) use REAL points only. Undefined values (for example a rise slope when the first point is the peak) are NaN, not 0, and the model also receives an "observed" flag per column. The GRU sequence still contains filled values, marked by `is_interp` channels.
-6. Static features: host columns plus redshift. Redshift also rescales durations by (1+z) and gives a causal absolute peak magnitude.
-7. Scalers are fit on the training split only. Class weights handle imbalance.
-8. `preprocessing/horizon_report.{csv,png}` shows, per day and class, how many objects are eligible, median visits, both-band fraction and how often each feature is defined.
+```bash
+python -m pip install -r requirements.txt
+```
 
-## Outputs
-All figures are saved as PNG and PDF. `training_history.csv` and `figures/training_curves_<model>_*.png` hold train and validation loss for every epoch of every final fit. Confusion matrices are purple (row-normalised, with counts).
-`figures/performance_vs_day_host*.png` gives six headline metrics versus horizon for each model and fill.
-`figures/day*/SLSN_PR_ROC.png` overlays the models on SLSN precision-recall and ROC curves.
+Put `lightcurves_tnsname/`, `All_ZTF_TNS_objects_updated.csv`, and `all_host_features.csv` in your data directory. Set `DATA_DIR` to that directory before running the pipeline.
 
-## Known limits
-The legacy v1.3 light-curve galleries (`--lc_plots`) depend on helpers that are not in this package and are skipped with a log message.
-The new code ran end to end on synthetic data; full real-data training has not been run.
+```bash
+DATA_DIR="/path/to/your/data"
+python -u rnn_vs_mlp.py \
+  --lc_dir "$DATA_DIR/lightcurves_tnsname" \
+  --csv "$DATA_DIR/All_ZTF_TNS_objects_updated.csv" \
+  --host_csv "$DATA_DIR/all_host_features.csv" \
+  --out slsn_results --quick
+```
+
+Remove `--quick` for the full run. Results are written to `slsn_results/`.
