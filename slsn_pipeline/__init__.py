@@ -1,0 +1,1 @@
+"""Early transient classification pipeline."""

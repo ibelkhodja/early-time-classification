@@ -1,0 +1,10 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+.env
+*.joblib
+lightcurves_tnsname/
+All_ZTF_TNS_objects_updated.csv
+all_host_features.csv
+*_results/
